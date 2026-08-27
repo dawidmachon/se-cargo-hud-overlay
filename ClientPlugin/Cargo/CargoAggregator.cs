@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Sandbox.Game.Entities;
+using Sandbox.Game.World;
+using Sandbox.ModAPI.Ingame;
 using VRage;
 using VRage.Game;
 using VRage.Game.Entity;
@@ -8,9 +10,6 @@ using VRage.Utils;
 
 namespace ClientPlugin.Cargo;
 
-/// <summary>
-/// Builds a <see cref="CargoSummary"/> from a single MyCubeGrid (local grid only, no subgrids).
-/// </summary>
 public static class CargoAggregator
 {
     private static readonly MyDefinitionId IdOre = new MyDefinitionId(typeof(MyObjectBuilder_Ore), MyStringHash.NullOrEmpty);
@@ -24,6 +23,8 @@ public static class CargoAggregator
         if (grid == null) return;
 
         out_summary.GridName = grid.DisplayName ?? grid.Name ?? "Grid";
+
+        var localIdentityId = MySession.Static?.LocalHumanPlayer?.Identity?.IdentityId ?? 0;
 
         var oreMap = new Dictionary<MyDefinitionId, CargoLine>();
         var ingotMap = new Dictionary<MyDefinitionId, CargoLine>();
@@ -39,13 +40,14 @@ public static class CargoAggregator
 
         foreach (var block in grid.GetFatBlocks())
         {
-            if ((block as MyEntity)?.Components?.Get<MyInventoryBase>() is MyInventoryBase inv)
-            {
-                Accumulate(inv, oreMap, ingotMap, compMap, ammoMap,
-                           oreOrder, ingotOrder, compOrder, ammoOrder);
-                totalMass += inv.CurrentMass;
-                totalVolume += inv.CurrentVolume;
-            }
+            if ((block as MyEntity)?.Components?.Get<MyInventoryBase>() is not MyInventoryBase inv) continue;
+            if (block is not IMyTerminalBlock terminal) continue;
+            if (localIdentityId != 0 && !terminal.HasPlayerAccess(localIdentityId)) continue;
+
+            Accumulate(inv, oreMap, ingotMap, compMap, ammoMap,
+                       oreOrder, ingotOrder, compOrder, ammoOrder);
+            totalMass += inv.CurrentMass;
+            totalVolume += inv.CurrentVolume;
         }
 
         out_summary.TotalMass = totalMass;
