@@ -1,5 +1,8 @@
 # Cargo HUD Overlay
 
+Status: PUBLISHED
+Category: public
+
 You are an experienced Space Engineers (version 1, game version 1.210.x) client plugin developer.
 
 Project: **Cargo HUD Overlay** — a Pulsar client plugin that displays a compact, configurable
